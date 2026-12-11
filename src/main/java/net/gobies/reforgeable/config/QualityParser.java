@@ -4,6 +4,7 @@ import net.gobies.reforgeable.Reforgeable;
 import net.gobies.reforgeable.util.Modifier;
 import net.gobies.reforgeable.util.Quality;
 import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -18,48 +19,52 @@ public class QualityParser {
         if (configLines == null || configLines.isEmpty()) {
             return Collections.singletonList(new Quality("none", ChatFormatting.GRAY, new Modifier[0], 0));
         }
-        List<Quality> parsedPool = new ArrayList<>();
-        for (String row : configLines) {
-            if (row == null || row.isEmpty()) continue;
-            String[] tokens = row.split(";");
-            if (tokens.length < 2) continue;
-            String name = tokens[0].toLowerCase();
+
+        List<Quality> qualities = new ArrayList<>();
+        for (String line : configLines) {
+            if (line == null || line.isEmpty()) continue;
+
+            String[] parts = line.split(";");
+            if (parts.length < 2) continue;
+
+            String name = parts[0].trim().toLowerCase();
             if (name.equals("none") || name.equals("normal")) continue;
-            ChatFormatting color = ChatFormatting.getByName(tokens[1].toUpperCase());
-            if (color == null) color = ChatFormatting.GRAY;
 
-            List<Modifier> modifiersList = new ArrayList<>();
-            int weight = 11;
+            String rawColor = parts[1].trim();
+            TextColor color = TextColor.parseColor(rawColor.startsWith("#") ? rawColor : rawColor.toLowerCase());
+            if (color == null) color = TextColor.fromLegacyFormat(ChatFormatting.GRAY);
 
-            if (tokens.length > 2 && !tokens[2].isEmpty()) {
-                String[] attributePairs = tokens[2].split(",");
-                for (String pair : attributePairs) {
-                    String[] splitPair = pair.split("=");
-                    if (splitPair.length < 2) continue;
+            List<Modifier> modifiers = new ArrayList<>();
+            if (parts.length > 2 && !parts[2].isEmpty()) {
+                for (String attributeEntry : parts[2].split(",")) {
+                    String[] pair = attributeEntry.split("=");
+                    if (pair.length < 2) continue;
 
-                    ResourceLocation key = new ResourceLocation(splitPair[0].trim());
-                    if (ForgeRegistries.ATTRIBUTES.containsKey(key)) {
-                        Attribute attribute = ForgeRegistries.ATTRIBUTES.getValue(key);
-                        if (attribute != null) {
-                            try {
-                                modifiersList.add(new Modifier(attribute, Double.parseDouble(splitPair[1])));
-                            } catch (NumberFormatException n) {
-                                Reforgeable.LOGGER.error("Could not get attribute modifier for qualities", n);
-                            }
+                    ResourceLocation attributeId = ResourceLocation.tryParse(pair[0].trim());
+                    if (attributeId == null) continue;
+
+                    Attribute attribute = ForgeRegistries.ATTRIBUTES.getValue(attributeId);
+                    if (attribute != null) {
+                        try {
+                            modifiers.add(new Modifier(attribute, Double.parseDouble(pair[1].trim())));
+                        } catch (NumberFormatException e) {
+                            Reforgeable.LOGGER.error("Invalid modifier value for attribute {}", attributeId, e);
                         }
                     }
                 }
             }
 
-            if (tokens.length > 3 && !tokens[3].isEmpty()) {
+            int weight = 11;
+            if (parts.length > 3 && !parts[3].isEmpty()) {
                 try {
-                    weight = Integer.parseInt(tokens[3].trim());
-                } catch (NumberFormatException n) {
-                    Reforgeable.LOGGER.error("Could not get weight values for qualities", n);
+                    weight = Integer.parseInt(parts[3].trim());
+                } catch (NumberFormatException e) {
+                    Reforgeable.LOGGER.error("Invalid quality weight: {}", parts[3], e);
                 }
             }
-            parsedPool.add(new Quality(name, color, modifiersList.toArray(new Modifier[0]), weight));
+
+            qualities.add(new Quality(name, color, modifiers.toArray(new Modifier[0]), weight));
         }
-        return Collections.unmodifiableList(parsedPool);
+        return Collections.unmodifiableList(qualities);
     }
 }

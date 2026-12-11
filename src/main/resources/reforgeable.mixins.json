@@ -5,7 +5,10 @@
   "refmap": "reforgeable.mixins.refmap.json",
   "mixins": [
     "ItemStackMixin",
+    "MerchantOfferMixin",
+    "StructureTemplatePoolAccessor",
     "TooltipMixin",
+    "VillagerMixin",
     "curios.ClientEventHandlerMixin",
     "firstaid.ClientEventHandlerMixin"
   ],

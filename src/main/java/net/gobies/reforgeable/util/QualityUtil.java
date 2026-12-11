@@ -1,15 +1,20 @@
 package net.gobies.reforgeable.util;
 
+import net.gobies.reforgeable.client.TooltipStyle;
 import net.gobies.reforgeable.compat.QualityCompat;
 import net.gobies.reforgeable.compat.artifice.ArtificeCompat;
 import net.gobies.reforgeable.compat.curios.CuriosCompat;
 import net.gobies.reforgeable.compat.firstaid.FirstAidCompat;
+import net.gobies.reforgeable.compat.overgeared.OvergearedCompat;
 import net.gobies.reforgeable.compat.spellbooks.SpellbooksCompat;
 import net.gobies.reforgeable.compat.moreartifacts.MoreArtifactsCompat;
+import net.gobies.reforgeable.config.ClientConfig;
 import net.gobies.reforgeable.config.CommonConfig;
 import net.gobies.reforgeable.config.QualityConfig;
 import net.gobies.reforgeable.helper.QualityType;
 import net.gobies.reforgeable.helper.QualityHelper;
+import net.gobies.reforgeable.init.RFItems;
+import net.gobies.reforgeable.item.ModifierBookItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -17,7 +22,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.*;
-import net.minecraftforge.fml.ModList;
 
 import java.math.BigDecimal;
 import java.util.*;
@@ -139,6 +143,11 @@ public class QualityUtil {
     }
 
     public static Quality getQualityForStack(ItemStack stack, String... qualityName) {
+        if (stack.is(RFItems.ModifierBook.get())) {
+            String typeKey = ModifierBookItem.getTypeKey(stack);
+            List<Quality> list = QualityConfig.QUALITY_HOLDER.getOrDefault(typeKey, Collections.emptyList());
+            return QualityHelper.resolve(list, qualityName);
+        }
         List<Quality> list = getQualities(stack);
         return QualityHelper.resolve(list, qualityName);
     }
@@ -162,20 +171,26 @@ public class QualityUtil {
 
         else if (CuriosCompat.isLoaded() && CuriosCompat.isCurio(stack)) type = QualityType.CURIO;
 
-        return QualityConfig.QUALITY_HOLDER.getOrDefault(type.key, Collections.emptyList());
+        List<Quality> qualities = QualityConfig.QUALITY_HOLDER.getOrDefault(type.key, Collections.emptyList());
+        if (OvergearedCompat.isLoaded() && !OvergearedCompat.isPerfectOrMaster(stack)) {
+            String flawlessQuality = "flawless";
+            return qualities.stream().filter(q -> !flawlessQuality.equalsIgnoreCase(q.name())).toList();
+        }
+        return qualities;
     }
 
     public static List<Component> getQualityTooltips(Quality quality, ItemStack gearStack) {
         List<Component> lines = new ArrayList<>();
         if (quality == null) return lines;
         String qualityKey = "item.quality." + quality.name().toLowerCase();
-        lines.add(Component.translatable("reforgeable.quality").withStyle(ChatFormatting.GRAY).append(Component.translatable(qualityKey).withStyle(quality.color())));
+        ChatFormatting labelColor = CuriosCompat.isLoaded() && CuriosCompat.isCurio(gearStack) ? ChatFormatting.GOLD : ChatFormatting.GRAY;
+        lines.add(Component.translatable("reforgeable.quality").withStyle(labelColor).append(Component.translatable(qualityKey).withStyle(style -> style.withColor(quality.color()))));
         if (quality.modifiers() != null) {
             for (Modifier modifier : quality.modifiers()) {
                 double value = modifier.value();
 
                 String prefix = "";
-                if (ModList.get().isLoaded("firstaid") && FirstAidCompat.isTooltipReplaced(modifier.attribute(), gearStack)) {
+                if (FirstAidCompat.isLoaded() && FirstAidCompat.isTooltipReplaced(modifier.attribute(), gearStack)) {
                     prefix = Component.translatable("reforgeable.locational").getString();
                     value = FirstAidCompat.scaleValue(modifier.attribute(), gearStack, value);
                 }
@@ -189,13 +204,14 @@ public class QualityUtil {
                 String sign = value > 0 ? "+" : "";
                 String suffix = isPercentage ? "% " : " ";
                 String attributeName = Component.translatable(modifier.attribute().getDescriptionId()).getString();
-                ChatFormatting statColor = value > 0 ? ChatFormatting.BLUE : ChatFormatting.RED;
+                ChatFormatting positiveColor = ClientConfig.TOOLTIP_STYLE.get() == TooltipStyle.TERRARIA ? ChatFormatting.GREEN : ChatFormatting.BLUE;
+                ChatFormatting negativeColor = ChatFormatting.RED;
+                ChatFormatting statColor = value > 0 ? positiveColor : negativeColor;
                 lines.add(Component.literal(sign + displayNumber + suffix + prefix + attributeName).withStyle(statColor));
             }
         }
         return lines;
     }
-
 
     public static void processItemQuality(ItemStack stack) {
         if (stack.isEmpty() || !QualityUtil.isValidQualityItem(stack)) return;
@@ -206,7 +222,14 @@ public class QualityUtil {
 
         if (QualityUtil.isBlacklisted(stack)) return;
 
-        if (Math.random() < CommonConfig.NO_QUALITY_CHANCE.get()) {
+
+        double luckBonus = 0.0;
+        Float luck = QualityHelper.luckHolder.get();
+        if (luck != null && luck > 0) {
+            luckBonus = Math.min(luck * CommonConfig.LUCK_SCALE.get(), Math.max(0.0, CommonConfig.NO_QUALITY_CHANCE.get() - 0.25));
+        }
+
+        if (Math.random() < CommonConfig.NO_QUALITY_CHANCE.get() - luckBonus) {
             QualityUtil.setQuality(stack, "none");
         } else {
             Quality rolled = QualityUtil.getQualityForStack(stack);

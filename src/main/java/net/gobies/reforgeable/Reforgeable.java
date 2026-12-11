@@ -7,12 +7,14 @@ import net.gobies.reforgeable.config.ClientConfig;
 import net.gobies.reforgeable.config.CommonConfig;
 import net.gobies.reforgeable.config.QualityConfig;
 import net.gobies.reforgeable.events.QualityEvents;
-import net.gobies.reforgeable.init.RFRenders;
-import net.gobies.reforgeable.init.RFBlockEntities;
-import net.gobies.reforgeable.init.RFBlocks;
-import net.gobies.reforgeable.init.RFMenus;
+import net.gobies.reforgeable.helper.QualityType;
+import net.gobies.reforgeable.init.*;
+import net.gobies.reforgeable.item.ModifierBookItem;
 import net.gobies.reforgeable.loot.QualityLootModifier;
 import net.gobies.reforgeable.network.PacketHandler;
+import net.gobies.reforgeable.util.Quality;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.common.MinecraftForge;
@@ -26,6 +28,8 @@ import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.slf4j.Logger;
 
+import java.util.List;
+
 @Mod(Reforgeable.MOD_ID)
 public class Reforgeable {
     public static final String MOD_ID = "reforgeable";
@@ -35,8 +39,10 @@ public class Reforgeable {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         MinecraftForge.EVENT_BUS.register(this);
         RFBlocks.register(modBus);
+        RFItems.register(modBus);
         RFBlockEntities.register(modBus);
         RFMenus.register(modBus);
+        RFVillagers.register(modBus);
         QualityEvents.register();
         QualityLootModifier.register(modBus);
         PacketHandler.registerMessages();
@@ -66,6 +72,27 @@ public class Reforgeable {
     private void addCreativeTab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(RFBlocks.ReforgingStationItem.get());
+        } else if (CommonConfig.MODIFIER_BOOKS_CREATIVE_TAB.get() && event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
+            for (QualityType type : QualityType.values()) {
+                if (type == QualityType.NONE) continue;
+
+                for (Quality quality : QualityConfig.QUALITY_HOLDER.getOrDefault(type.key, List.of())) {
+                    event.accept(ModifierBookItem.create(type, quality.name()));
+                }
+            }
+        }
+    }
+
+    public static void awardAdvancement(ServerPlayer serverPlayer, String name) {
+        var server = serverPlayer.getServer();
+        if (server != null) {
+            var advancement = server.getAdvancements().getAdvancement(new ResourceLocation(Reforgeable.MOD_ID, name));
+            if (advancement != null) {
+                var progress = serverPlayer.getAdvancements().getOrStartProgress(advancement);
+                if (!progress.isDone()) {
+                    serverPlayer.getAdvancements().award(advancement, name);
+                }
+            }
         }
     }
 

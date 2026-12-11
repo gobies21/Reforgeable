@@ -8,8 +8,19 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.fml.ModList;
+
 
 public class FirstAidCompat {
+
+    private static Boolean isFirstAidLoaded = null;
+
+    public static boolean isLoaded() {
+        if (isFirstAidLoaded == null) {
+            isFirstAidLoaded = ModList.get().isLoaded("firstaid");
+        }
+        return isFirstAidLoaded;
+    }
 
     public static boolean isTooltipReplaced(Attribute attribute, ItemStack gearStack) {
         if (!(gearStack.getItem() instanceof ArmorItem)) return false;

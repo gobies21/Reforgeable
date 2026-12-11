@@ -144,6 +144,7 @@ dependencies {
     runtimeOnly(fg.deobf("curse.maven:tide-884685:8571673"))
     runtimeOnly(fg.deobf("curse.maven:cloth-config-348521:5729105"))
     runtimeOnly(fg.deobf("curse.maven:configured-457570:5180900"))
+    runtimeOnly(fg.deobf("curse.maven:carry-on-274259:4882500"))
 }
 
 mixin {

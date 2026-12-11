@@ -1,0 +1,27 @@
+{
+  "parent": "reforgeable:root",
+  "display": {
+    "icon": {
+      "item": "minecraft:nether_star"
+    },
+    "title": "Treasure Hunter",
+    "description": "Find a treasure quality while looting",
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "treasure_quality": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "treasure_quality"
+    ]
+  ],
+  "rewards": {
+    "experience": 250
+  }
+}

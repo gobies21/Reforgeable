@@ -12,6 +12,7 @@ import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import net.gobies.reforgeable.Reforgeable;
+import net.gobies.reforgeable.compat.overgeared.OvergearedCompat;
 import net.gobies.reforgeable.config.CommonConfig;
 import net.gobies.reforgeable.helper.QualityHelper;
 import net.gobies.reforgeable.init.RFBlocks;
@@ -30,6 +31,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 public class ReforgeableJeiPlugin implements IRecipeCategory<List<ItemStack>> {
@@ -100,7 +102,7 @@ public class ReforgeableJeiPlugin implements IRecipeCategory<List<ItemStack>> {
         this.slotDrawable.draw(guiGraphics, 71, 47);
 
         Font font = Minecraft.getInstance().font;
-        List<Quality> qualities = QualityUtil.getQualities(recipe.get(0)).stream().filter(q -> q.weight() >= 0).toList();
+        List<Quality> qualities = getVisibleQualities(recipe.get(0));
         List<List<Quality>> rows = splitRows(qualities, font);
         int currentY = 70;
 
@@ -127,7 +129,7 @@ public class ReforgeableJeiPlugin implements IRecipeCategory<List<ItemStack>> {
 
         ItemStack gearStack = recipe.get(0);
         Font font = Minecraft.getInstance().font;
-        List<Quality> qualities = QualityUtil.getQualities(gearStack).stream().filter(q -> q.weight() >= 0).toList();
+        List<Quality> qualities = getVisibleQualities(gearStack);
         List<List<Quality>> rows = splitRows(qualities, font);
         int currentY = 70;
 
@@ -156,12 +158,12 @@ public class ReforgeableJeiPlugin implements IRecipeCategory<List<ItemStack>> {
         return tooltips;
     }
 
-    private void addChanceTooltips(List<Component> tooltips, Quality target, List<Quality> allQualities) {
+    private void addChanceTooltips(List<Component> tooltips, Quality target, List<Quality> qualities) {
         int maxRareWeight = CommonConfig.MAX_WEIGHT.get();
         int totalWeight = 0;
         int rareWeight = 0;
 
-        for (Quality quality : allQualities) {
+        for (Quality quality : qualities) {
             if (quality.weight() > 0) {
                 totalWeight += quality.weight();
                 if (quality.weight() <= maxRareWeight) {
@@ -171,6 +173,9 @@ public class ReforgeableJeiPlugin implements IRecipeCategory<List<ItemStack>> {
         }
 
         tooltips.add(Component.empty());
+        if (OvergearedCompat.isLoaded() && target.name().equalsIgnoreCase("flawless")) {
+            tooltips.add(Component.literal("Requires perfect forging").withStyle(ChatFormatting.GOLD));
+        }
 
         double baseChance = (target.weight() * 100.0) / totalWeight;
         tooltips.add(Component.literal(String.format("Chance: %.2f%%", baseChance)).withStyle(ChatFormatting.GRAY));
@@ -178,7 +183,9 @@ public class ReforgeableJeiPlugin implements IRecipeCategory<List<ItemStack>> {
         double luckScale = CommonConfig.LUCK_SCALE.get();
         if (luckScale <= 0) return;
 
-        double luckFactor = 1.0 + luckScale;
+
+        float luck = Minecraft.getInstance().player != null && Minecraft.getInstance().player.getLuck() > 0 ? Minecraft.getInstance().player.getLuck() : 1.0F;
+        double luckFactor = 1.0 + (luck * luckScale);
         double difference = QualityHelper.getLuckDifference(baseChance, target.weight(), maxRareWeight, rareWeight, luckFactor);
         ChatFormatting color = difference > 0 ? ChatFormatting.GREEN : difference < 0 ? ChatFormatting.RED : ChatFormatting.GRAY;
         tooltips.add(Component.literal(String.format("Luck Factor: %+.2f%%", difference)).withStyle(color));
@@ -197,8 +204,9 @@ public class ReforgeableJeiPlugin implements IRecipeCategory<List<ItemStack>> {
         double treasureLuck = CommonConfig.TREASURE_LUCK_FACTOR.get();
         if (treasureLuck <= 0) return;
 
-        double luckIncrease = (treasureLuck * 100.0) / treasureCount;
-        tooltips.add(Component.literal(String.format("Luck Factor: %+.2f%%", luckIncrease)).withStyle(ChatFormatting.GREEN));
+        float luck = Minecraft.getInstance().player != null && Minecraft.getInstance().player.getLuck() > 0 ? Minecraft.getInstance().player.getLuck() : 1.0F;
+        double luckFactor = (luck * treasureLuck * 100.0) / treasureCount;
+        tooltips.add(Component.literal(String.format("Luck Factor: %+.2f%%", luckFactor)).withStyle(ChatFormatting.GREEN));
     }
 
     private List<List<Quality>> splitRows(List<Quality> qualities, Font font) {
@@ -228,8 +236,16 @@ public class ReforgeableJeiPlugin implements IRecipeCategory<List<ItemStack>> {
         return total;
     }
 
+    private List<Quality> getVisibleQualities(ItemStack stack) {
+        if (OvergearedCompat.isLoaded()) {
+            stack = stack.copy();
+            stack.getOrCreateTag().putString("ForgingQuality", "perfect");
+        }
+        return QualityUtil.getQualities(stack).stream().filter(q -> q.weight() >= 0).sorted(Comparator.comparingInt(q -> q.weight() == 0 ? 1 : 0)).toList();
+    }
+
     private Component getQualityLabel(Quality quality) {
-        return Component.translatable("item.quality." + quality.name().toLowerCase()).withStyle(quality.color());
+        return Component.translatable("item.quality." + quality.name().toLowerCase()).withStyle(style -> style.withColor(quality.color()));
     }
 
     @Override

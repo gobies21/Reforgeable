@@ -1,0 +1,24 @@
+{
+  "display": {
+    "icon": {
+      "item": "reforgeable:reforging_station"
+    },
+    "title": "Reforgeable",
+    "description": "Upgrade gear with new qualities!",
+    "background": "minecraft:textures/block/obsidian.png",
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "always_true": {
+      "trigger": "minecraft:tick"
+    }
+  },
+  "requirements": [
+    [
+      "always_true"
+    ]
+  ]
+}
