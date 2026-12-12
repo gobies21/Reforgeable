@@ -97,6 +97,7 @@ public class QualityUtil {
         if (stack.getItem() instanceof ProjectileWeaponItem) {
             return true;
         }
+        if (QualityCompat.isBow(stack)) return true;
         return getConfigItems(stack,  QualityType.BOW);
     }
 
