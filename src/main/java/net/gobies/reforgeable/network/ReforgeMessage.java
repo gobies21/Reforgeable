@@ -1,5 +1,6 @@
 package net.gobies.reforgeable.network;
 
+import net.gobies.reforgeable.Reforgeable;
 import net.gobies.reforgeable.client.ReforgingMenu;
 import net.gobies.reforgeable.config.CommonConfig;
 import net.gobies.reforgeable.util.Quality;
@@ -54,10 +55,15 @@ public record ReforgeMessage() implements CustomPacketPayload {
                         QualityUtil.setQuality(gearStack, rolledQuality);
 
                         gearSlot.setChanged();
+                        boolean isRare = rolledQuality.weight() <= CommonConfig.MAX_WEIGHT.get();
                         if (CommonConfig.ENABLE_ANTI_SKIP.get() && rolledQuality.weight() <= CommonConfig.MAX_WEIGHT.get()) {
                             menu.antiSkipCooldown = CommonConfig.ANTI_SKIP_DURATION.get();
                         }
                         player.level().playSound(null, player.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.8F, 1.0F);
+                        if (CommonConfig.RARE_SOUND.get() && isRare) {
+                            player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 1.0F, 1.25F);
+                            Reforgeable.awardAdvancement(player, "max_roll");
+                        }
                         menu.broadcastChanges();
                     }
                 }

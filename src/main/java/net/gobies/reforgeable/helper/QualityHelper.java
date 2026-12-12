@@ -58,7 +58,7 @@ public class QualityHelper {
         }
 
         // Filter 0 weight qualities
-        list = list.stream().filter(q -> q.weight() > 0).toList();
+        list = list.stream().filter(q -> q.weight() > 0).sorted(Comparator.comparingInt(Quality::weight).reversed()).toList();
         if (list.isEmpty()) return new Quality("none", ChatFormatting.GRAY, new Modifier[0], 0);
 
         int totalWeight = 0; // Total sum of all quality weights

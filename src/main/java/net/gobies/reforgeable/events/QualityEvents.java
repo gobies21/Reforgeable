@@ -5,11 +5,15 @@ import net.gobies.reforgeable.compat.moreartifacts.MoreArtifactsCompat;
 import net.gobies.reforgeable.config.CommonConfig;
 import net.gobies.reforgeable.config.QualityConfig;
 import net.gobies.reforgeable.helper.QualityHelper;
+import net.gobies.reforgeable.init.RFItems;
+import net.gobies.reforgeable.item.ModifierBookItem;
 import net.gobies.reforgeable.util.Modifier;
 import net.gobies.reforgeable.util.Quality;
 import net.gobies.reforgeable.util.QualityUtil;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -22,6 +26,7 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AnvilUpdateEvent;
 import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
@@ -105,6 +110,44 @@ public class QualityEvents {
             );
             event.addModifier(attributeHolder, attributeModifier, slotGroup);
         }
+    }
+
+    @SubscribeEvent
+    public void onAnvilUpdate(AnvilUpdateEvent event) {
+        ItemStack leftSlot = event.getLeft();
+        ItemStack rightSlot = event.getRight();
+
+        if (!rightSlot.is(RFItems.ModifierBook.get()) || !QualityUtil.isValidQualityItem(leftSlot) || QualityUtil.isBlacklisted(leftSlot)) {
+            return;
+        }
+
+        String type = ModifierBookItem.getTypeKey(rightSlot);
+        String qualityName = QualityUtil.getQuality(rightSlot);
+        if (type == null || qualityName.isEmpty()) return;
+
+        List<Quality> selectedQualities = QualityConfig.QUALITY_HOLDER.getOrDefault(type, Collections.emptyList());
+        Quality quality = QualityHelper.resolve(selectedQualities, qualityName);
+        if (quality == null || !QualityUtil.getQualities(leftSlot).contains(quality)) return;
+
+        int cost;
+        if (quality.weight() <= 0) {
+            cost = 30;
+        } else {
+            cost = Math.max(5, 18 - quality.weight());
+        }
+
+        ItemStack output = leftSlot.copy();
+        QualityUtil.setQuality(output, quality);
+
+        String itemName = event.getName();
+        if (itemName != null && !itemName.isBlank() && !itemName.equals(leftSlot.getHoverName().getString())) {
+            output.set(DataComponents.CUSTOM_NAME, Component.literal(itemName));
+            cost += 1;
+        }
+
+        event.setOutput(output);
+        event.setCost(cost);
+        event.setMaterialCost(1);
     }
 
     @SubscribeEvent

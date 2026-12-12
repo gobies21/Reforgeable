@@ -1,12 +1,10 @@
 package net.gobies.reforgeable.config;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
+import com.google.gson.*;
 import net.gobies.reforgeable.Reforgeable;
 import net.gobies.reforgeable.compat.artifice.ArtificeCompat;
 import net.gobies.reforgeable.compat.curios.CuriosCompat;
+import net.gobies.reforgeable.compat.overgeared.OvergearedCompat;
 import net.gobies.reforgeable.compat.spellbooks.SpellbooksCompat;
 import net.gobies.reforgeable.util.Quality;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -20,15 +18,13 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 public class QualityConfig {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     private static final File JSON_FILE = new File(FMLPaths.CONFIGDIR.get().toFile(), "reforgeable/qualities.json");
+    private static final int CONFIG_VERSION = 1;
 
     public static List<String> WEAPON_QUALITIES = new ArrayList<>();
     public static List<String> TOOL_QUALITIES = new ArrayList<>();
@@ -64,9 +60,9 @@ public class QualityConfig {
                 QUALITY_HOLDER.clear();
                 ATTRIBUTE_OPERATION.clear();
                 List<String> operations = getList(json, "attribute_operations");
-                for (String opLine : operations) {
-                    if (opLine == null || !opLine.contains(";")) continue;
-                    String[] tokens = opLine.split(";");
+                for (String operationLine : operations) {
+                    if (operationLine == null || !operationLine.contains(";")) continue;
+                    String[] tokens = operationLine.split(";");
                     if (tokens.length < 2) continue;
                     String registryPath = tokens[0].trim();
                     Attribute attribute = BuiltInRegistries.ATTRIBUTE.get(ResourceLocation.parse(registryPath));
@@ -143,30 +139,36 @@ public class QualityConfig {
             } catch (IOException ignored) {}
         }
 
-        if (!json.has("quality_config")) json.add("quality_config", getQualityInstructions());
-        if (!json.has("weapon_qualities")) json.add("weapon_qualities", toJsonArray(DEFAULT_WEAPON_QUALITIES));
-        if (!json.has("tool_qualities")) json.add("tool_qualities", toJsonArray(DEFAULT_TOOL_QUALITIES));
-        if (!json.has("bow_qualities")) json.add("bow_qualities", toJsonArray(DEFAULT_BOW_QUALITIES));
-        if (!json.has("shield_qualities")) json.add("shield_qualities", toJsonArray(DEFAULT_SHIELD_QUALITIES));
-        if (!json.has("rod_qualities")) json.add("rod_qualities", toJsonArray(DEFAULT_ROD_QUALITIES));
-        if (!json.has("helmet_qualities")) json.add("helmet_qualities", toJsonArray(DEFAULT_HELMET_QUALITIES));
-        if (!json.has("chestplate_qualities")) json.add("chestplate_qualities", toJsonArray(DEFAULT_CHESTPLATE_QUALITIES));
-        if (!json.has("leggings_qualities")) json.add("leggings_qualities", toJsonArray(DEFAULT_LEGGINGS_QUALITIES));
-        if (!json.has("boots_qualities")) json.add("boots_qualities", toJsonArray(DEFAULT_BOOTS_QUALITIES));
-        if (!json.has("pet_qualities")) json.add("pet_qualities", toJsonArray(DEFAULT_PET_QUALITIES));
+        boolean hasVersion = json.has("config_version");
+        int savedVersion = hasVersion ? json.get("config_version").getAsInt() : CONFIG_VERSION;
+        boolean needsUpdate = hasVersion && savedVersion < CONFIG_VERSION;
 
-        if (CuriosCompat.isLoaded() && !json.has("curio_qualities")) {
-            json.add("curio_qualities", toJsonArray(DEFAULT_CURIO_QUALITIES));
-        }
-        if (SpellbooksCompat.isLoaded() && !json.has("magic_qualities")) {
-            json.add("magic_qualities", toJsonArray(DEFAULT_MAGIC_QUALITIES));
-        }
-        if (ArtificeCompat.isLoaded() && !json.has("gun_qualities")) {
-            json.add("gun_qualities", toJsonArray(DEFAULT_GUN_QUALITIES));
+        json.add("quality_config", getQualityInstructions());
+
+        syncCategory(json, "weapon_qualities", DEFAULT_WEAPON_QUALITIES, needsUpdate);
+        syncCategory(json, "tool_qualities", DEFAULT_TOOL_QUALITIES, needsUpdate);
+        syncCategory(json, "bow_qualities", DEFAULT_BOW_QUALITIES, needsUpdate);
+        syncCategory(json, "shield_qualities", DEFAULT_SHIELD_QUALITIES, needsUpdate);
+        syncCategory(json, "rod_qualities", DEFAULT_ROD_QUALITIES, needsUpdate);
+        syncCategory(json, "helmet_qualities", DEFAULT_HELMET_QUALITIES, needsUpdate);
+        syncCategory(json, "chestplate_qualities", DEFAULT_CHESTPLATE_QUALITIES, needsUpdate);
+        syncCategory(json, "leggings_qualities", DEFAULT_LEGGINGS_QUALITIES, needsUpdate);
+        syncCategory(json, "boots_qualities", DEFAULT_BOOTS_QUALITIES, needsUpdate);
+        syncCategory(json, "pet_qualities", DEFAULT_PET_QUALITIES, needsUpdate);
+
+        if (CuriosCompat.isLoaded()) syncCategory(json, "curio_qualities", DEFAULT_CURIO_QUALITIES, needsUpdate);
+        if (SpellbooksCompat.isLoaded()) syncCategory(json, "magic_qualities", DEFAULT_MAGIC_QUALITIES, needsUpdate);
+        if (ArtificeCompat.isLoaded()) syncCategory(json, "gun_qualities", DEFAULT_GUN_QUALITIES, needsUpdate);
+
+        if (OvergearedCompat.isLoaded()) {
+            OvergearedCompat.addDefaults(json);
+        } else {
+            OvergearedCompat.removeDefaults(json);
         }
 
-        if (!json.has("operation_config")) json.add("operation_config", getOperationInstructions());
-        if (!json.has("attribute_operations")) json.add("attribute_operations", toJsonArray(DEFAULT_ATTRIBUTE_OPERATIONS));
+        json.add("operation_config", getOperationInstructions());
+        syncCategory(json, "attribute_operations", DEFAULT_ATTRIBUTE_OPERATIONS, needsUpdate);
+        json.addProperty("config_version", CONFIG_VERSION);
 
         try (FileWriter writer = new FileWriter(JSON_FILE)) {
             GSON.toJson(json, writer);
@@ -189,6 +191,7 @@ public class QualityConfig {
         instructions.add("#                                                                                                #");
         instructions.add("# 2. COLOR:       A valid color for the quality, an easy way to find these is here:              #");
         instructions.add("#                 https://htmlcolorcodes.com/minecraft-color-codes/                              #");
+        instructions.add("#                 also supports hex color codes in the format '#123456'                          #");
         instructions.add("#                                                                                                #");
         instructions.add("# 3. ATTRIBUTES:  Attributes applied to the qualities, format is 'attribute=value'               #");
         instructions.add("#                 Multiple attributes for the same quality must be separated by commas           #");
@@ -233,6 +236,32 @@ public class QualityConfig {
         List<String> list = new ArrayList<>();
         if (array != null) array.forEach(element -> list.add(element.getAsString()));
         return list;
+    }
+
+    public static void syncCategory(JsonObject json, String key, String[] defaults, boolean update) {
+        if (!json.has(key)) {
+            json.add(key, toJsonArray(defaults));
+            return;
+        }
+        if (!update) return;
+
+        JsonArray array = json.getAsJsonArray(key);
+        Set<String> existingNames = new HashSet<>();
+        for (JsonElement element : array) {
+            existingNames.add(getEntryName(element.getAsString()));
+        }
+
+        for (String entry : defaults) {
+            if (!existingNames.contains(getEntryName(entry))) {
+                array.add(entry);
+            }
+        }
+    }
+
+    private static String getEntryName(String entry) {
+        int separator = entry.indexOf(';');
+        String name = separator > 0 ? entry.substring(0, separator) : entry;
+        return name.trim().toLowerCase();
     }
 
     private static final String[] DEFAULT_WEAPON_QUALITIES= {

@@ -1,6 +1,8 @@
 {
   "block.reforgeable.reforging_station": "Reforging Station",
   "container.reforgeable.reforging_station": "Reforging Station",
+  "entity.minecraft.villager.reforgeable.reforger": "Reforger",
+  "item.reforgeable.modifier_book": "Modifier Book",
   "reforgeable.quality": "Quality: ",
 
   "item.quality.none": "None",
@@ -73,6 +75,7 @@
   "item.quality.punishing": "Punishing",
   "item.quality.undying": "Undying",
   "item.quality.ancient": "Ancient",
+  "item.quality.flawless": "Flawless",
 
   "item.quality.ignorant": "Ignorant",
   "item.quality.deranged": "Deranged",

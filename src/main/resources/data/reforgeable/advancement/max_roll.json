@@ -1,0 +1,24 @@
+{
+  "parent": "reforgeable:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:diamond_sword"
+    },
+    "title": "Max Win",
+    "description": "Roll a rare quality in a reforging station",
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "max_roll": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "max_roll"
+    ]
+  ]
+}

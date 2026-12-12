@@ -5,10 +5,14 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.gobies.reforgeable.Reforgeable;
 import net.gobies.reforgeable.config.CommonConfig;
+import net.gobies.reforgeable.config.QualityConfig;
 import net.gobies.reforgeable.helper.QualityHelper;
+import net.gobies.reforgeable.helper.QualityType;
+import net.gobies.reforgeable.item.ModifierBookItem;
 import net.gobies.reforgeable.util.Quality;
 import net.gobies.reforgeable.util.QualityUtil;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FishingHook;
@@ -26,6 +30,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class QualityLootModifier extends LootModifier {
@@ -89,8 +94,40 @@ public class QualityLootModifier extends LootModifier {
                         Quality rolledTreasure = treasureQualities.get((int) (Math.random() * treasureQualities.size()));
 
                         QualityUtil.setQuality(stack, rolledTreasure);
+                        if (player instanceof ServerPlayer serverPlayer) {
+                            Reforgeable.awardAdvancement(serverPlayer, "treasure_quality");
+                        }
                     } else if (allowQuality) {
                         QualityUtil.processItemQuality(stack);
+                    }
+                }
+
+                if (tableId.getPath().contains("chests/") && Math.random() < CommonConfig.MODIFIER_BOOKS_LOOT_CHANCE.get()) {
+                    List<QualityType> validTypes = new ArrayList<>();
+                    for (QualityType type : QualityType.values()) {
+                        if (type != QualityType.NONE && !QualityConfig.QUALITY_HOLDER.getOrDefault(type.key, List.of()).isEmpty()) {
+                            validTypes.add(type);
+                        }
+                    }
+
+                    if (!validTypes.isEmpty()) {
+                        QualityType chosenType = validTypes.get((int) (Math.random() * validTypes.size()));
+                        List<Quality> qualityList = QualityConfig.QUALITY_HOLDER.getOrDefault(chosenType.key, List.of());
+                        List<Quality> treasureQualities = qualityList.stream().filter(q -> q.weight() == 0).toList();
+
+                        Quality rolledBook;
+                        if (allowTreasure && !treasureQualities.isEmpty() && Math.random() < finalChance) {
+                            rolledBook = treasureQualities.get((int) (Math.random() * treasureQualities.size()));
+                            if (player instanceof ServerPlayer serverPlayer) {
+                                Reforgeable.awardAdvancement(serverPlayer, "treasure_quality");
+                            }
+                        } else {
+                            rolledBook = QualityHelper.resolve(qualityList);
+                        }
+
+                        if (rolledBook != null) {
+                            generatedLoot.add(ModifierBookItem.create(chosenType, rolledBook));
+                        }
                     }
                 }
 

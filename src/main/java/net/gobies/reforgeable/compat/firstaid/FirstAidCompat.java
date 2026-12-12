@@ -10,6 +10,15 @@ import net.minecraft.world.item.ItemStack;
 
 public class FirstAidCompat {
 
+    private static Boolean isFirstAidLoaded = null;
+
+    public static boolean isLoaded() {
+        if (isFirstAidLoaded == null) {
+            isFirstAidLoaded = ModList.get().isLoaded("firstaid");
+        }
+        return isFirstAidLoaded;
+    }
+
     public static boolean isTooltipReplaced(Attribute attribute, ItemStack gearStack) {
         if (!(gearStack.getItem() instanceof ArmorItem)) return false;
         if (FirstAidConfig.CLIENT.armorTooltipMode.get() != FirstAidConfig.Client.TooltipMode.REPLACE) return false;

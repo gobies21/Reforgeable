@@ -103,7 +103,7 @@ public class RFCommands {
         QualityUtil.setQuality(heldItem, qualityStack);
 
         String formattedName = targetQuality.substring(0, 1).toUpperCase() + targetQuality.substring(1);
-        source.sendSuccess(() -> Component.literal("Set item quality to ").append(Component.literal(formattedName).withStyle(qualityStack.color())), true);
+        source.sendSuccess(() -> Component.literal("Set item quality to ").append(Component.literal(formattedName).withStyle(style -> style.withColor(qualityStack.color()))), true);
 
         return 1;
     }

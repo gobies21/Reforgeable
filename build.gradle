@@ -92,6 +92,7 @@ dependencies {
     runtimeOnly("curse.maven:spark-361579:6225208")
     runtimeOnly("curse.maven:crafttweaker-239197:7772819")
     runtimeOnly("curse.maven:simply-potion-rings-1217574:8472116")
+    runtimeOnly("curse.maven:overgeared-1277786:10051218")
 
     implementation "curse.maven:irons-spells-n-spellbooks-855414:8202148"
     implementation "curse.maven:irons-lib-1492763:7907336"
