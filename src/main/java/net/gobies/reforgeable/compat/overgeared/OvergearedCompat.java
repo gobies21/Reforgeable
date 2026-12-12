@@ -48,17 +48,17 @@ public class OvergearedCompat {
     }
 
     private static final Map<String, String> DEFAULT_QUALITIES = Map.ofEntries(
-            Map.entry("weapon_qualities", "flawless;#B8F2E6;minecraft:generic.attack_damage=0.2,minecraft:generic.attack_speed=0.125,forge:entity_reach=0.5;3"),
-            Map.entry("tool_qualities", "flawless;#B8F2E6;apothecary:dig_speed=0.2,minecraft:generic.attack_speed=0.125,forge:block_reach=0.5;3"),
-            Map.entry("bow_qualities", "flawless;#B8F2E6;apothecary:projectile_damage=0.2,apothecary:draw_speed=0.125,apothecary:projectile_velocity=0.125;3"),
-            Map.entry("shield_qualities", "flawless;#B8F2E6;minecraft:generic.armor=0.75,minecraft:generic.knockback_resistance=0.75,apothecary:magic_shielding=1.0;3"),
+            Map.entry("weapon_qualities", "flawless;#B8F2E6;minecraft:generic.attack_damage=0.2,minecraft:generic.attack_speed=0.5,forge:entity_reach=0.5;3"),
+            Map.entry("tool_qualities", "flawless;#B8F2E6;apothecary:dig_speed=0.2,minecraft:generic.attack_speed=0.5,forge:block_reach=0.5;3"),
+            Map.entry("bow_qualities", "flawless;#B8F2E6;apothecary:projectile_damage=0.2,apothecary:draw_speed=0.5,apothecary:projectile_velocity=0.5;3"),
+            Map.entry("shield_qualities", "flawless;#B8F2E6;minecraft:generic.armor=1.0,minecraft:generic.knockback_resistance=0.5,apothecary:magic_shielding=1.0;3"),
             Map.entry("rod_qualities", "flawless;#B8F2E6;minecraft:generic.luck=0.75;3"),
-            Map.entry("helmet_qualities", "flawless;#B8F2E6;minecraft:generic.armor=0.75,minecraft:generic.armor_toughness=1.25,minecraft:generic.luck=0.75;3"),
-            Map.entry("chestplate_qualities", "flawless;#B8F2E6;minecraft:generic.armor=0.75,minecraft:generic.armor_toughness=1.25,minecraft:generic.knockback_resistance=0.75;5"),
-            Map.entry("leggings_qualities", "flawless;#B8F2E6;minecraft:generic.armor=0.75,minecraft:generic.armor_toughness=1.25,apothecary:jump_height=0.75;3"),
-            Map.entry("boots_qualities", "flawless;#B8F2E6;minecraft:generic.armor=0.75,minecraft:generic.armor_toughness=1.25,minecraft:generic.movement_speed=0.125,forge:step_height_addition=0.75;3"),
+            Map.entry("helmet_qualities", "flawless;#B8F2E6;minecraft:generic.armor=1.0,minecraft:generic.armor_toughness=1.0,minecraft:generic.luck=0.75;3"),
+            Map.entry("chestplate_qualities", "flawless;#B8F2E6;minecraft:generic.armor=1.0,minecraft:generic.armor_toughness=1.0,minecraft:generic.knockback_resistance=0.5;5"),
+            Map.entry("leggings_qualities", "flawless;#B8F2E6;minecraft:generic.armor=1.0,minecraft:generic.armor_toughness=1.0,apothecary:jump_height=0.5;3"),
+            Map.entry("boots_qualities", "flawless;#B8F2E6;minecraft:generic.armor=1.0,minecraft:generic.armor_toughness=1.0,minecraft:generic.movement_speed=0.10,forge:step_height_addition=0.5;3"),
             Map.entry("pet_qualities", "flawless;#B8F2E6;minecraft:generic.armor=3.0,minecraft:generic.movement_speed=0.15;3"),
             Map.entry("curio_qualities", "flawless;#B8F2E6;minecraft:generic.max_health=3.0,apothecary:damage_resistance=0.04,apothecary:magic_shielding=1.0;3"),
-            Map.entry("gun_qualities", "flawless;#B8F2E6;irons_artifice:damage=0.2,irons_artifice:fire_rate=0.125,irons_artifice:reload_speed_multiplier=0.125;3")
+            Map.entry("gun_qualities", "flawless;#B8F2E6;irons_artifice:damage=0.2,irons_artifice:fire_rate=0.15,irons_artifice:reload_speed_multiplier=0.15;3")
     );
 }

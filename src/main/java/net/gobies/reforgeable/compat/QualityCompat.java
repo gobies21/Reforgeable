@@ -1,6 +1,7 @@
 package net.gobies.reforgeable.compat;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -20,6 +21,14 @@ public class QualityCompat {
         if (gearId.equals("revampedwolf:netherite_wolf_armor")) isPetArmor = true;
 
         return isPetArmor;
+    }
+
+    public static boolean isBow(ItemStack stack) {
+        boolean isBow = false;
+
+        if (stack.is(ItemTags.create(new ResourceLocation("jaams_weaponry:misc/guns")))) isBow = true;
+
+        return isBow;
     }
 
     public static boolean isCurio(ItemStack stack) {
